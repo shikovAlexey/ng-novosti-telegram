@@ -2,9 +2,11 @@ name: News Parser Bot
 
 on:
   schedule:
-    # Запуск каждые 45 минут
     - cron: '*/45 * * * *'
-  workflow_dispatch: # Ручной запуск из вкладки Actions
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   run-bot:
@@ -40,3 +42,4 @@ jobs:
           git add news.db
           git commit -m "chore: update published news database [skip ci]" || echo "No changes to commit"
           git push
+
