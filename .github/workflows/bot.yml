@@ -1,8 +1,8 @@
 name: News Parser Bot
 
 on:
-  schedule:
-    - cron: '* * * * *'
+  repository_dispatch:
+    types: [run-bot]
   workflow_dispatch:
 
 permissions:
@@ -42,4 +42,5 @@ jobs:
           git add news.db
           git commit -m "chore: update published news database [skip ci]" || echo "No changes to commit"
           git push
+
 
