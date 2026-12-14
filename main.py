@@ -228,6 +228,9 @@ def _clean_image_url(url: str, base: str = "") -> str:
             "banner",
             "bg_",
             "background",
+            # Дополнительно отсекаем пути Интерфакса с текстовыми превью без реальных фото
+            "textphotos",
+            "/aspimg/",
         )
     ):
         return ""
