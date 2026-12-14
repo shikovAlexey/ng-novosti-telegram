@@ -862,8 +862,8 @@ def publish_with_photo(text: str, article_url: str, title: str, rss_image: str) 
     return ""
 
 
-def _call_gemini_with_retry(prompt: str, retries: int = 3):
-    """Вызывает Gemini API с повторными попытками при сетевых ошибках и лимитах."""
+def _call_gemini_with_retry(prompt: str, retries: int = 5):
+    """Вызывает Gemini API с повторными попытками при сетевых ошибках и высокой нагрузке (503)."""
     for attempt in range(1, retries + 1):
         try:
             return client.models.generate_content(
@@ -874,7 +874,9 @@ def _call_gemini_with_retry(prompt: str, retries: int = 3):
         except Exception as e:
             print(f"Ошибка вызова Gemini API (попытка {attempt}/{retries}): {e}")
             if attempt < retries:
-                time.sleep(attempt * 3)
+                wait_time = attempt * 5  # 5, 10, 15, 20 секунд
+                print(f"Ожидаю {wait_time} сек. перед повтором...")
+                time.sleep(wait_time)
     return None
 
 
