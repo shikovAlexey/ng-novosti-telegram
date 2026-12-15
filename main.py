@@ -231,6 +231,16 @@ def _clean_image_url(url: str, base: str = "") -> str:
             # Дополнительно отсекаем пути Интерфакса с текстовыми превью без реальных фото
             "textphotos",
             "/aspimg/",
+            # Дополнительные маркеры шапок сайтов, логотипов и брендинга
+            "logo",
+            "brand",
+            "header",
+            "head_",
+            "top_img",
+            "stub_",
+            "plug_",
+            "infografika",
+            "infographic",
         )
     ):
         return ""
