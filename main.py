@@ -846,32 +846,8 @@ def _send_photo_candidate(text: str, image_url: str, referer: str) -> str:
 
 
 def publish_post(text: str, article_url: str, title: str, rss_image: str) -> bool:
-    """Публикует новость. Сначала пробует с качественным фото, если фото нет — публикует текст."""
-    seen: set[str] = set()
-
-    def attempt(url: str) -> str:
-        cleaned = _clean_image_url(url, article_url)
-        if not cleaned or cleaned in seen:
-            return "next"
-        seen.add(cleaned)
-        return _send_photo_candidate(text, cleaned, article_url)
-
-    if rss_image:
-        status = attempt(rss_image)
-        if status == "sent":
-            return True
-        if status == "stop":
-            return False
-
-    page_image = _image_from_article(article_url)
-    if page_image:
-        status = attempt(page_image)
-        if status == "sent":
-            return True
-        if status == "stop":
-            return False
-
-    print(f"Подходящего фото нет, публикую новость текстом: {title}")
+    """Публикует новость ТОЛЬКО текстом (без картинок)."""
+    print(f"Публикую новость текстом: {title}")
     result = send_telegram(text, image_url="")
     if result == "ok":
         return True
