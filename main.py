@@ -845,8 +845,8 @@ def _send_photo_candidate(text: str, image_url: str, referer: str) -> str:
     return "stop"
 
 
-def publish_with_photo(text: str, article_url: str, title: str, rss_image: str) -> str:
-    """Публикует новость ТОЛЬКО с фото. Если фото нет ни в RSS, ни на странице — новость не публикуется."""
+def publish_post(text: str, article_url: str, title: str, rss_image: str) -> bool:
+    """Публикует новость. Сначала пробует с качественным фото, если фото нет — публикует текст."""
     seen: set[str] = set()
 
     def attempt(url: str) -> str:
@@ -859,20 +859,25 @@ def publish_with_photo(text: str, article_url: str, title: str, rss_image: str) 
     if rss_image:
         status = attempt(rss_image)
         if status == "sent":
-            return _clean_image_url(rss_image, article_url)
+            return True
         if status == "stop":
-            return ""
+            return False
 
     page_image = _image_from_article(article_url)
     if page_image:
         status = attempt(page_image)
         if status == "sent":
-            return page_image
+            return True
         if status == "stop":
-            return ""
+            return False
 
-    print(f"В материале нет подходящего фото, пропускаем новость: {title}")
-    return ""
+    print(f"Подходящего фото нет, публикую новость текстом: {title}")
+    result = send_telegram(text, image_url="")
+    if result == "ok":
+        return True
+
+    print(f"Не удалось опубликовать новость: {title}")
+    return False
 
 
 def _call_gemini_with_retry(prompt: str, retries: int = 5):
@@ -1032,11 +1037,11 @@ def run_hourly_check(conn):
         article_url, title, image_url = row
 
         post_text = _format_post_layout(item["post"])
-        used_image = publish_with_photo(post_text, article_url or "", title or "", image_url or "")
-        if used_image:
+        success = publish_post(post_text, article_url or "", title or "", image_url or "")
+        if success:
             c.execute(
-                "UPDATE news SET posted_single = 1, posted_text = ?, image_url = ? WHERE id = ?",
-                (post_text, used_image, news_id),
+                "UPDATE news SET posted_single = 1, posted_text = ? WHERE id = ?",
+                (post_text, news_id),
             )
             conn.commit()
 
