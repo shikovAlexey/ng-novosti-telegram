@@ -845,10 +845,59 @@ def _send_photo_candidate(text: str, image_url: str, referer: str) -> str:
     return "stop"
 
 
+def send_telegram_text(text: str, retries: int = 4) -> str:
+    """Отправляет текстовый пост в Telegram (без фотографий). Возвращает ok или error."""
+    clean_html = _format_post_layout(text)
+    safe_html = _escape_html_preserving_allowed_tags(clean_html)
+    api = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage"
+
+    with requests.Session() as session:
+        for attempt in range(1, retries + 1):
+            try:
+                payload = {
+                    "chat_id": TG_CHANNEL_ID,
+                    "text": safe_html,
+                    "parse_mode": "HTML",
+                    "link_preview_options": {"is_disabled": True},
+                }
+                resp = session.post(api, json=payload, timeout=(10, 20))
+
+                if resp.status_code == 429:
+                    retry_after = 10
+                    try:
+                        retry_after = int(resp.json().get("parameters", {}).get("retry_after", 10))
+                    except Exception:
+                        pass
+                    print(f"Telegram Rate Limit (429). Ожидание {retry_after + 1} сек...")
+                    time.sleep(retry_after + 1)
+                    continue
+
+                if not resp.ok:
+                    print(f"Telegram отклонил HTML ({resp.status_code} {resp.text}), пробую без тегов...")
+                    fallback_payload = {
+                        "chat_id": TG_CHANNEL_ID,
+                        "text": _strip_tags_for_fallback(clean_html),
+                        "link_preview_options": {"is_disabled": True},
+                    }
+                    resp = session.post(api, json=fallback_payload, timeout=(10, 20))
+
+                resp.raise_for_status()
+                print("Текстовый пост успешно отправлен в Telegram!")
+                return "ok"
+            except requests.exceptions.RequestException as e:
+                wait_sec = attempt * 3
+                print(f"Попытка {attempt}/{retries} отправки в Telegram не удалась: {e}")
+                if attempt < retries:
+                    time.sleep(wait_sec)
+
+    print("Не удалось отправить текстовый пост в Telegram после всех попыток.")
+    return "error"
+
+
 def publish_post(text: str, article_url: str, title: str, rss_image: str) -> bool:
     """Публикует новость ТОЛЬКО текстом (без картинок)."""
     print(f"Публикую новость текстом: {title}")
-    result = send_telegram(text, image_url="")
+    result = send_telegram_text(text)
     if result == "ok":
         return True
 
